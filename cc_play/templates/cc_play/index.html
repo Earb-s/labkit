@@ -1,0 +1,115 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LABKIT | Calcined Clay Playground</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{% static 'cc_play/css/style.css' %}" />
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+    <div class="backdrop"></div>
+    <div class="page-shell">
+        <header class="hero">
+            <div class="hero-meta">LABKIT • Engineering App 03</div>
+            <h1>Calcined Clay Playground</h1>
+            <a class="home-link" href="{% url 'home:index' %}">Back to LABKIT Home</a>
+        </header>
+
+        <main class="layout-grid">
+            <section class="panel controls">
+                <h2>Input Controls</h2>
+                <form method="post" class="slider-form">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="slider-row">
+                        <div class="slider-row-head">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            <output id="{{ field.name }}_value">{{ field.value|default:field.field.initial }}</output>
+                        </div>
+                        {{ field }}
+                        {% if field.errors %}
+                        <div class="field-error">{{ field.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="run-btn">Run Prediction</button>
+                </form>
+            </section>
+
+            <section class="results-zone">
+                <div class="metrics-grid">
+                    <article class="metric-card metric-card--warm">
+                        <span>28 Day Strength</span>
+                        <strong>{{ dashboard.predictions.strength_28d|floatformat:2 }} ksc</strong>
+                        <small>MAE: {{ dashboard.metrics.strength_28d|floatformat:2 }}</small>
+                    </article>
+                    <article class="metric-card metric-card--cool">
+                        <span>1 Day Strength</span>
+                        <strong>{{ dashboard.predictions.strength_1d|floatformat:2 }} ksc</strong>
+                        <small>MAE: {{ dashboard.metrics.strength_1d|floatformat:2 }}</small>
+                    </article>
+                    <article class="metric-card metric-card--neutral">
+                        <span>Water / Binder</span>
+                        <strong>{{ dashboard.predictions.water_binder|floatformat:4 }}</strong>
+                        <small>MAE: {{ dashboard.metrics.water_binder|floatformat:4 }}</small>
+                    </article>
+                </div>
+
+                <div class="panel table-panel">
+                    <h2>Specified Parameters</h2>
+                    <div class="param-table-wrap">
+                        <table class="param-table">
+                            <thead>
+                                <tr>
+                                    <th>Parameter</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in dashboard.input_table %}
+                                <tr>
+                                    <td>{{ row.name }}</td>
+                                    <td>{{ row.value|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="plot-grid">
+                    <div class="panel plot-panel">
+                        <h3>28D Surface vs Muscovite + Percent CK</h3>
+                        {{ dashboard.plot_28d_html|safe }}
+                    </div>
+                    <div class="panel plot-panel">
+                        <h3>1D Surface vs VMD + Anorthite</h3>
+                        {{ dashboard.plot_1d_html|safe }}
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.querySelectorAll('.slider-input').forEach((input) => {
+            const outputId = input.dataset.valueId;
+            const output = document.getElementById(outputId);
+            if (!output) return;
+
+            const sync = () => {
+                const value = Number(input.value);
+                output.value = Number.isInteger(value) ? value : value.toFixed(2);
+            };
+
+            input.addEventListener('input', sync);
+            sync();
+        });
+    </script>
+</body>
+</html>

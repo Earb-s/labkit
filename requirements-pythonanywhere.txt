@@ -1,0 +1,7 @@
+# Minimal PythonAnywhere install list for LABKIT (free tier).
+# Install only packages that are not already preinstalled in your Python 3.9 env.
+# Start with this file, then install missing imports one by one only if needed.
+
+Django>=4.2,<5.0
+plotly>=5.18
+scikit-learn>=1.3

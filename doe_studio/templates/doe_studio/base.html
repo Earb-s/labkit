@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOE Studio</title>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+        :root {
+            --bg: #f5f7f2;
+            --surface: #ffffff;
+            --ink: #15251f;
+            --accent: #0d7a55;
+            --accent-soft: #d7f3e8;
+            --muted: #60706a;
+            --border: #d7dedb;
+        }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 10% 10%, #e4f6ef 0%, transparent 35%),
+                radial-gradient(circle at 90% 0%, #f3f8dd 0%, transparent 30%),
+                var(--bg);
+            min-height: 100vh;
+        }
+        .wrap {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 8px 24px rgba(16, 48, 39, 0.07);
+            margin-bottom: 16px;
+        }
+        h1, h2, h3 {
+            margin-top: 0;
+            letter-spacing: 0.2px;
+        }
+        input, select, textarea, button {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 6px;
+            margin-bottom: 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            padding: 10px;
+            font-size: 0.96rem;
+            font-family: inherit;
+        }
+        button {
+            background: var(--accent);
+            color: #fff;
+            border: 0;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        button:hover {
+            filter: brightness(0.95);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .msg {
+            background: var(--accent-soft);
+            border: 1px solid #b9e8d7;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.93rem;
+        }
+        th, td {
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            padding: 8px;
+        }
+        .muted {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .actions a {
+            text-decoration: none;
+            background: #e7efe8;
+            color: #154331;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid #d2dfd6;
+            font-size: 0.92rem;
+        }
+        .errors {
+            color: #8b1b1b;
+            background: #fde8e8;
+            border: 1px solid #f5c7c7;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>DOE Studio and Response Modeling</h1>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="msg">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>

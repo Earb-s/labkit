@@ -1,0 +1,234 @@
+{% extends "doe_studio/base.html" %}
+
+{% block content %}
+<div class="panel">
+    <h2>{{ design.name }}: {{ design.get_method_display }}</h2>
+    <p class="muted">Response Name: {{ response_name }}</p>
+    {% if rsm_submodel %}
+    <p class="muted">Response Surface Sub-Model: {{ rsm_submodel|title }}</p>
+    {% endif %}
+    <div class="actions">
+        <a href="{% url 'doe_studio:index' %}">Back</a>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="panel">
+        <h3>Factors</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Levels</th>
+                <th>Low</th>
+                <th>High</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for f in factors %}
+            <tr>
+                <td>{{ f.name }}</td>
+                <td>{{ f.levels }}</td>
+                <td>{{ f.low }}</td>
+                <td>{{ f.high }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h3>Design Domain Plot</h3>
+        <form method="get" id="domain-form">
+            <div class="grid">
+                <div>
+                    <label>Plot Mode</label>
+                    <select name="domain_mode" id="domain_mode">
+                        <option value="2d" {% if domain_mode == "2d" %}selected{% endif %}>2D (Pair)</option>
+                        {% if factor_options|length >= 3 %}
+                        <option value="3d" {% if domain_mode == "3d" %}selected{% endif %}>3D (3 Parameters)</option>
+                        {% endif %}
+                    </select>
+                </div>
+                <div>
+                    <label>Domain X Factor</label>
+                    <select name="domain_x">
+                        {% for opt in factor_options %}
+                            <option value="{{ opt.idx }}" {% if opt.idx == domain_x_idx %}selected{% endif %}>{{ opt.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Domain Y Factor</label>
+                    <select name="domain_y">
+                        {% for opt in factor_options %}
+                            <option value="{{ opt.idx }}" {% if opt.idx == domain_y_idx %}selected{% endif %}>{{ opt.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div id="domain-z-wrap">
+                    <label>Domain Z Factor</label>
+                    <select name="domain_z">
+                        {% for opt in factor_options %}
+                            <option value="{{ opt.idx }}" {% if opt.idx == domain_z_idx %}selected{% endif %}>{{ opt.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <button type="submit">Update Domain Plot</button>
+        </form>
+        {{ domain_plot|safe }}
+    </div>
+</div>
+
+<div class="panel">
+    <h3>Design Matrix and Responses</h3>
+    <p class="muted">Enter responses directly in the matrix, choose equation model, and re-run any time.</p>
+
+    <form method="post" id="model-form">
+        {% csrf_token %}
+
+        <div class="grid">
+            <div>
+                <label>Equation Type</label>
+                <select name="equation_type">
+                    <option value="linear" {% if equation_type == "linear" %}selected{% endif %}>Linear</option>
+                    <option value="quadratic" {% if equation_type == "quadratic" %}selected{% endif %}>Quadratic</option>
+                    <option value="exponential" {% if equation_type == "exponential" %}selected{% endif %}>Exponential</option>
+                </select>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>Run</th>
+                {% for f in factors %}
+                    <th>{{ f.name }}</th>
+                {% endfor %}
+                <th>{{ response_name }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row_data in matrix_rows %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    {% for value in row_data.run %}
+                        <td>{{ value|floatformat:4 }}</td>
+                    {% endfor %}
+                    <td>
+                        <input
+                            name="responses[]"
+                            type="number"
+                            step="any"
+                            value="{{ row_data.response }}"
+                            placeholder="{{ response_name }} {{ forloop.counter }}"
+                            required
+                        >
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <button type="submit">Run / Change Model</button>
+    </form>
+</div>
+
+{% if result %}
+<div class="panel">
+    <h3>Regression Result</h3>
+    <p><strong>R2:</strong> {{ result.r2|floatformat:6 }}</p>
+    <p><strong>{{ response_name }} Equation:</strong> {{ result.equation }}</p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Term</th>
+            <th>Coefficient</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for c in result.coefficients %}
+            <tr>
+                <td>{{ c.term }}</td>
+                <td>{{ c.coefficient|floatformat:6 }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% if response_plot %}
+<div class="panel">
+    <h3>Predicted 3D Surface</h3>
+    <div class="grid">
+        <div>
+            <label>Surface X Factor</label>
+            <select name="factor_x" form="model-form">
+                {% for opt in factor_options %}
+                    <option value="{{ opt.idx }}" {% if opt.idx == factor_x_idx %}selected{% endif %}>{{ opt.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>Surface Y Factor</label>
+            <select name="factor_y" form="model-form">
+                {% for opt in factor_options %}
+                    <option value="{{ opt.idx }}" {% if opt.idx == factor_y_idx %}selected{% endif %}>{{ opt.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    {{ response_plot|safe }}
+    <button type="submit" form="model-form">Update Surface</button>
+</div>
+{% endif %}
+
+<div class="panel">
+    <h3>Reverse Prediction</h3>
+    <label>Target {{ response_name }} (optional)</label>
+    <input name="target_response" type="number" step="any" value="{{ target_response }}" form="model-form">
+    <button type="submit" form="model-form">Run Reverse Prediction</button>
+
+    {% if reverse_result %}
+        <p><strong>Target {{ response_name }}:</strong> {{ reverse_result.target|floatformat:6 }}</p>
+        <p><strong>Predicted {{ response_name }}:</strong> {{ reverse_result.predicted|floatformat:6 }}</p>
+        <p><strong>Absolute Error:</strong> {{ reverse_result.absolute_error|floatformat:6 }}</p>
+        <table>
+            <thead>
+            <tr>
+                <th>Factor</th>
+                <th>Recommended Value</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for s in reverse_result.settings %}
+                <tr>
+                    <td>{{ s.factor }}</td>
+                    <td>{{ s.value|floatformat:6 }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+
+<script>
+    (function () {
+        const mode = document.getElementById("domain_mode");
+        const zWrap = document.getElementById("domain-z-wrap");
+        if (!mode || !zWrap) {
+            return;
+        }
+
+        function refreshDomainMode() {
+            zWrap.style.display = mode.value === "3d" ? "block" : "none";
+        }
+
+        mode.addEventListener("change", refreshDomainMode);
+        refreshDomainMode();
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends "doe_studio/base.html" %}
+
+{% block content %}
+<div class="panel">
+    <div class="actions" style="margin-bottom: 10px;">
+        <a href="#" id="tab-create-btn">Create DOE</a>
+        <a href="#" id="tab-theory-btn">Theory Behind DOE</a>
+    </div>
+
+    <div id="tab-create">
+        <h2>Create DOE</h2>
+        <p class="muted">One-time design input. Add factor rows in the table and generate directly.</p>
+
+        {% if form.non_field_errors %}
+        <div class="errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form method="post" id="design-form">
+            {% csrf_token %}
+
+            <label>Name</label>
+            {{ form.name }}
+
+            <label>Response Name</label>
+            {{ form.response_name }}
+
+            <label>Method</label>
+            {{ form.method }}
+
+            <div id="rsm-submodel-wrap">
+                <label>Response Surface Sub-Model</label>
+                {{ form.rsm_submodel }}
+            </div>
+
+            <h3>Factors Table</h3>
+            <table id="factor-table">
+                <thead>
+                <tr>
+                    <th>Factor Name</th>
+                    <th>Levels</th>
+                    <th>Low</th>
+                    <th>High</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for _ in "x"|rjust:table_rows %}
+                    <tr>
+                        <td><input name="factor_name[]" type="text" placeholder="e.g. Temperature"></td>
+                        <td><input class="level-input" name="factor_levels[]" type="number" min="2" value="2"></td>
+                        <td><input name="factor_low[]" type="number" step="any" placeholder="Low"></td>
+                        <td><input name="factor_high[]" type="number" step="any" placeholder="High"></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="actions">
+                <a href="#" id="add-row-btn">Add Row</a>
+            </div>
+
+            <button type="submit">Generate Design</button>
+        </form>
+    </div>
+
+    <div id="tab-theory" style="display: none;">
+        <h2>Theory Behind DOE</h2>
+        <p class="muted">This section explains the concepts used by the app and how to interpret outputs.</p>
+
+        <h3>1. What Is DOE</h3>
+        <p>
+            Design of Experiments (DOE) is a structured way to vary input factors and measure a response.
+            Instead of changing one factor at a time, DOE changes factors systematically so you can estimate
+            main effects, interactions, and sometimes curvature with fewer experiments.
+        </p>
+
+        <h3>2. Factorial Design</h3>
+        <p>
+            Full factorial includes all combinations of selected factor levels. It is useful when you want a
+            complete map of effects in the explored region. Cost grows quickly as factor count or level count grows.
+        </p>
+
+        <h3>3. Taguchi Design</h3>
+        <p>
+            Taguchi uses orthogonal arrays to reduce the number of runs while preserving balanced comparisons.
+            This app currently supports 2-level Taguchi arrays. It is useful for screening factors efficiently.
+        </p>
+
+        <h3>4. Response Surface Methodology (RSM)</h3>
+        <p>
+            RSM is used when the response may have curvature and you want optimization guidance.
+            In this app, levels are fixed to 2 for RSM base factors, and coded points are expanded by sub-model.
+        </p>
+
+        <h3>5. RSM Sub-Models</h3>
+        <p><strong>Central Composite:</strong> combines factorial points, axial points, and center points to fit quadratic trends broadly.</p>
+        <p><strong>Box-Behnken:</strong> avoids extreme corner combinations and is often efficient for 3 or more factors.</p>
+
+        <h3>6. Regression Models</h3>
+        <p><strong>Linear:</strong> assumes response changes linearly with factors.</p>
+        <p><strong>Quadratic:</strong> includes squared and interaction terms; often best for RSM data.</p>
+        <p><strong>Exponential:</strong> useful for multiplicative or growth-like behavior; requires positive responses.</p>
+
+        <h3>7. R2 Interpretation</h3>
+        <p>
+            R2 measures how much variation in the response is explained by the model. Values near 1 indicate
+            better fit on the observed runs. A high R2 is helpful but should be checked with domain knowledge and residual behavior.
+        </p>
+
+        <h3>8. Reverse Prediction</h3>
+        <p>
+            Reverse prediction searches factor settings that make predicted response close to your target.
+            It is model-based guidance and should be validated experimentally.
+        </p>
+
+        <h3>9. Practical Workflow</h3>
+        <p>
+            Choose DOE method and factors, generate design, run experiments, enter responses in the matrix,
+            fit multiple models, compare R2 and equations, inspect surfaces, then use reverse prediction for candidate settings.
+        </p>
+    </div>
+</div>
+
+<script>
+    const tabCreateBtn = document.getElementById("tab-create-btn");
+    const tabTheoryBtn = document.getElementById("tab-theory-btn");
+    const tabCreate = document.getElementById("tab-create");
+    const tabTheory = document.getElementById("tab-theory");
+
+    function showTab(which) {
+        if (which === "theory") {
+            tabCreate.style.display = "none";
+            tabTheory.style.display = "block";
+        } else {
+            tabCreate.style.display = "block";
+            tabTheory.style.display = "none";
+        }
+    }
+
+    tabCreateBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        showTab("create");
+    });
+
+    tabTheoryBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        showTab("theory");
+    });
+
+    function methodValue() {
+        return document.getElementById("id_method").value;
+    }
+
+    function refreshLevelBehavior() {
+        const method = methodValue();
+        const levelInputs = document.querySelectorAll(".level-input");
+        const rsmWrap = document.getElementById("rsm-submodel-wrap");
+
+        if (method === "response_surface") {
+            rsmWrap.style.display = "block";
+            levelInputs.forEach((el) => {
+                el.value = 2;
+                el.readOnly = true;
+            });
+        } else {
+            rsmWrap.style.display = "none";
+            levelInputs.forEach((el) => {
+                el.readOnly = false;
+                if (!el.value || Number(el.value) < 2) {
+                    el.value = 2;
+                }
+            });
+        }
+    }
+
+    document.getElementById("id_method").addEventListener("change", refreshLevelBehavior);
+    document.getElementById("add-row-btn").addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const tbody = document.querySelector("#factor-table tbody");
+        const row = document.createElement("tr");
+        row.innerHTML = [
+            '<td><input name="factor_name[]" type="text" placeholder="e.g. Factor"></td>',
+            '<td><input class="level-input" name="factor_levels[]" type="number" min="2" value="2"></td>',
+            '<td><input name="factor_low[]" type="number" step="any" placeholder="Low"></td>',
+            '<td><input name="factor_high[]" type="number" step="any" placeholder="High"></td>'
+        ].join("");
+        tbody.appendChild(row);
+        refreshLevelBehavior();
+    });
+
+    refreshLevelBehavior();
+</script>
+{% endblock %}
