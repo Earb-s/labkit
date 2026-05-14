@@ -1,0 +1,74 @@
+{% extends "mixtures/base.html" %}
+
+{% block title %}Design List - Simplex Mixture Design{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="display-4">
+            <i class="fas fa-project-diagram"></i> Mixture Design Projects
+        </h1>
+        <p class="lead">Manage your simplex centroid mixture design experiments</p>
+    </div>
+</div>
+
+{% if designs %}
+    <div class="row">
+        {% for design in designs %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card design-card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">{{ design.name }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">
+                            <small class="text-muted">
+                                Created: {{ design.created_at|date:"M d, Y" }}<br>
+                                Modified: {{ design.updated_at|date:"M d, Y H:i" }}
+                            </small>
+                        </p>
+                        <div class="mb-3">
+                            <strong>Model:</strong> <span class="badge bg-info">{{ design.get_model_type_display }}</span><br>
+                            <strong>Color:</strong> <span class="badge bg-secondary">{{ design.color_scale }}</span>
+                        </div>
+                        <div class="component-ranges">
+                            <small>
+                                <p><strong>Comp 1:</strong> {{ design.comp1_min }}% - {{ design.comp1_max }}%</p>
+                                <p><strong>Comp 2:</strong> {{ design.comp2_min }}% - {{ design.comp2_max }}%</p>
+                                <p><strong>Comp 3:</strong> {{ design.comp3_min }}% - {{ design.comp3_max }}%</p>
+                            </small>
+                        </div>
+                        <p class="card-text">
+                            <strong>Results:</strong> <span class="badge bg-success">{{ design.results.count }}</span>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <a href="{% url 'mixtures:design_detail' design.pk %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-chart-line"></i> View &amp; Edit
+                        </a>
+                        <a href="{% url 'mixtures:design_detail' design.pk %}" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-edit"></i> Settings
+                        </a>
+                        <form method="post" action="/design/{{ design.pk }}/edit/" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete project {{ design.name|escapejs }}? This cannot be undone.')">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info" role="alert">
+        <h4 class="alert-heading">No designs yet</h4>
+        <p>Create your first simplex centroid mixture design to get started.</p>
+        <hr>
+        <a href="{% url 'mixtures:home' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Create New Design
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

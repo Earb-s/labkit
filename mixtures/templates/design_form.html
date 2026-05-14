@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Create Design - Simplex Mixture Design{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1><i class="fas fa-plus-circle"></i> Create New Design</h1>
+        <p class="text-muted">Define your mixture composition ranges and analysis parameters</p>
+    </div>
+    <div class="col-md-4 text-end d-flex align-items-center justify-content-end">
+        <button type="button" class="btn btn-outline-success" id="load-example-btn">
+            <i class="fas fa-magic"></i> Load Example
+        </button>
+    </div>
+</div>
+
+<!-- Step-by-step guide -->
+<div class="row mb-3">
+    <div class="col-md-8 offset-md-2">
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            <strong><i class="fas fa-info-circle"></i> How to Use — 3 Steps:</strong>
+            <ol class="mb-0 mt-2">
+                <li><strong>Step 1:</strong> Enter a design name and set the valid range (Min / Max %) for each component. All three components must sum to 100%.</li>
+                <li><strong>Step 2:</strong> Choose a regression model (Quadratic is recommended) and a color palette for the plot.</li>
+                <li><strong>Step 3:</strong> Click <em>Create Design</em>, then enter at least 3 experimental results (with matching compositions and a measured response) to generate the ternary contour plot.</li>
+            </ol>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" class="design-form">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <h5>Design Name</h5>
+                        {{ form.name }}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_comp1_min" class="form-label">
+                                    <i class="fas fa-flask"></i> Component 1 Min (%)
+                                </label>
+                                {{ form.comp1_min }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_comp1_max" class="form-label">
+                                    Component 1 Max (%)
+                                </label>
+                                {{ form.comp1_max }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_comp2_min" class="form-label">
+                                    <i class="fas fa-flask"></i> Component 2 Min (%)
+                                </label>
+                                {{ form.comp2_min }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_comp2_max" class="form-label">
+                                    Component 2 Max (%)
+                                </label>
+                                {{ form.comp2_max }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_comp3_min" class="form-label">
+                                    <i class="fas fa-flask"></i> Component 3 Min (%)
+                                </label>
+                                {{ form.comp3_min }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_comp3_max" class="form-label">
+                                    Component 3 Max (%)
+                                </label>
+                                {{ form.comp3_max }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_model_type" class="form-label">
+                                    <i class="fas fa-function"></i> Regression Model
+                                </label>
+                                {{ form.model_type }}
+                                <small class="form-text text-muted">
+                                    Quadratic (recommended): Second-order polynomial with interactions
+                                </small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_color_scale" class="form-label">
+                                    <i class="fas fa-palette"></i> Color Scale
+                                </label>
+                                {{ form.color_scale }}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="d-flex gap-2 justify-content-between mt-4">
+                        <a href="{% url 'design_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-check"></i> Create Design
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Example: Cement-Sand-Gravel mixture design
+document.getElementById('load-example-btn').addEventListener('click', function () {
+    document.getElementById('id_name').value = 'Cement-Sand-Gravel Mixture';
+    document.getElementById('id_comp1_min').value = '0';
+    document.getElementById('id_comp1_max').value = '100';
+    document.getElementById('id_comp2_min').value = '0';
+    document.getElementById('id_comp2_max').value = '100';
+    document.getElementById('id_comp3_min').value = '0';
+    document.getElementById('id_comp3_max').value = '100';
+    document.getElementById('id_model_type').value = 'quadratic';
+    document.getElementById('id_color_scale').value = 'Viridis';
+    // Update labels to reflect the example components
+    this.textContent = '✓ Example Loaded';
+    this.classList.remove('btn-outline-success');
+    this.classList.add('btn-success');
+});
+</script>
+{% endblock %}
